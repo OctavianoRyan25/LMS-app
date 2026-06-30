@@ -1,0 +1,60 @@
+name: lms_app
+description: "LMS - Platform Belajar Online"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # HTTP Client — untuk komunikasi dengan API Laravel
+  dio: ^5.7.0
+
+  # State management sederhana & efisien
+  provider: ^6.1.2
+
+  # Simpan token login secara aman di device
+  flutter_secure_storage: ^9.2.4
+
+  # Shared preferences — setting ringan
+  shared_preferences: ^2.3.3
+
+  # Image caching dari URL (thumbnail kursus dll)
+  cached_network_image: ^3.4.1
+
+  # Navigasi dengan named routes yang lebih mudah
+  go_router: ^14.6.2
+
+  # Icons kustom (Lucide-style)
+  cupertino_icons: ^1.0.8
+
+  # Format tanggal yang mudah dibaca
+  timeago: ^3.7.0
+
+  # Load gambar SVG
+  flutter_svg: ^2.0.10+1
+
+  # Shimmer loading effect
+  shimmer: ^3.0.0
+
+  # Video player untuk materi kursus
+  video_player: ^2.9.2
+  chewie: ^1.8.5
+
+  # WebView untuk konten HTML / PDF
+  webview_flutter: ^4.10.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
