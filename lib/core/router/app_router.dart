@@ -1,80 +1,77 @@
 // lib/core/router/app_router.dart
-//
-// Definisi navigasi menggunakan GoRouter.
-// GoRouter otomatis redirect berdasarkan status login.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
+import '../../data/models/lesson_model.dart';
 import '../../data/providers/auth_provider.dart';
 import '../../features/auth/screens/login_screen.dart';
+import '../../features/course/screens/course_detail_screen.dart';
+import '../../features/course/screens/course_list_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/lesson/screens/lesson_detail_screen.dart';
+import '../../features/splash/splash_screen.dart';
 
 class AppRouter {
   AppRouter._();
 
   static GoRouter createRouter(AuthProvider authProvider) {
     return GoRouter(
-      // Refresh router setiap kali AuthProvider berubah
-      refreshListenable: authProvider,
-      initialLocation: '/',
+      initialLocation: '/splash',
 
-      // ── Redirect logic ────────────────────────────────────────────────────
       redirect: (context, state) {
         final status   = authProvider.status;
         final location = state.uri.toString();
 
-        // Masih loading (cek token)
-        if (status == AuthStatus.unknown) return null;
+        if (location == '/splash') return null;
+        if (status == AuthStatus.unknown) return '/splash';
 
-        final isLoginPage = location == '/login';
         final isLoggedIn  = status == AuthStatus.authenticated;
+        final isLoginPage = location == '/login';
 
         if (!isLoggedIn && !isLoginPage) return '/login';
         if (isLoggedIn && isLoginPage) return '/';
 
-        return null; // Tidak ada redirect
+        return null;
       },
 
+      refreshListenable: authProvider,
+
       routes: [
-        // ── Halaman utama (bottom nav) ─────────────────────────────────────
+        GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+        GoRoute(path: '/login',  builder: (_, _) => const LoginScreen()),
+        GoRoute(path: '/',       builder: (_, _) => const HomeScreen()),
+
+        // Course list (Tab 2)
         GoRoute(
-          path: '/',
-          builder: (context, state) => const HomeScreen(),
+          path: '/courses',
+          builder: (_, _) => const CourseListScreen(),
         ),
 
-        // ── Login ──────────────────────────────────────────────────────────
+        // Course detail
         GoRoute(
-          path: '/login',
-          builder: (context, state) => const LoginScreen(),
+          path: '/courses/:id',
+          builder: (_, state) => CourseDetailScreen(
+            courseId: int.parse(state.pathParameters['id']!),
+          ),
         ),
 
-        // ── Halaman loading sementara ──────────────────────────────────────
+        // Lesson detail — lesson object dipass via extra
         GoRoute(
-          path: '/splash',
-          builder: (context, state) => const _SplashScreen(),
+          path: '/lessons/:id',
+          builder: (context, state) {
+            final lesson = state.extra as LessonModel?;
+            if (lesson == null) {
+              return const Scaffold(
+                body: Center(child: Text('Materi tidak ditemukan')),
+              );
+            }
+            return LessonDetailScreen(lesson: lesson);
+          },
         ),
       ],
 
-      // Halaman error (misal route tidak ditemukan)
       errorBuilder: (context, state) => Scaffold(
-        body: Center(
-          child: Text('Halaman tidak ditemukan: ${state.uri}'),
-        ),
-      ),
-    );
-  }
-}
-
-/// Layar loading sementara saat app cek status login
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(),
+        body: Center(child: Text('Halaman tidak ditemukan: ${state.uri}')),
       ),
     );
   }

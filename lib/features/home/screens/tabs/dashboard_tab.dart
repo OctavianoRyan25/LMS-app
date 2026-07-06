@@ -1,221 +1,384 @@
 // lib/features/home/screens/tabs/dashboard_tab.dart
-//
-// Tab Beranda — Ringkasan aktivitas belajar siswa.
-// Sementara menampilkan greeting dan placeholder.
+// HOME screen — sesuai spec mobile.md
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../data/providers/auth_provider.dart';
+import '../../../../data/providers/course_provider.dart';
+import '../../../../shared/widgets/course_card.dart';
 
-class DashboardTab extends StatelessWidget {
+class DashboardTab extends StatefulWidget {
   const DashboardTab({super.key});
 
   @override
+  State<DashboardTab> createState() => _DashboardTabState();
+}
+
+class _DashboardTabState extends State<DashboardTab> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CourseProvider>().fetchCourses();
+    });
+  }
+
+  String get _greeting {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Selamat Pagi';
+    if (h < 15) return 'Selamat Siang';
+    if (h < 18) return 'Selamat Sore';
+    return 'Selamat Malam';
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+    final user    = context.watch<AuthProvider>().user;
+    final courses = context.watch<CourseProvider>().courses;
+    final isLoading = context.watch<CourseProvider>().isLoading;
+
+    final inProgress = courses.where((c) => c.isStarted && !c.isCompleted).toList();
 
     return Scaffold(
-      backgroundColor: AppTheme.slate50,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Greeting ─────────────────────────────────────────────────
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _greeting(),
-                          style: TextStyle(
-                            color: AppTheme.slate500,
-                            fontSize: 14,
-                          ),
+      backgroundColor: kBackground,
+      body: CustomScrollView(
+        slivers: [
+          // ── Header 64px ────────────────────────────────────────────────────
+          SliverAppBar(
+            pinned: true,
+            backgroundColor: kBackground,
+            expandedHeight: 0,
+            toolbarHeight: 64,
+            surfaceTintColor: Colors.transparent,
+            title: Row(
+              children: [
+                // Logo
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: kPrimary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.school_rounded,
+                      color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: kSm),
+                const Text(
+                  'EduPanel',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: kTextPrimary,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.search_rounded, color: kTextPrimary, size: 24),
+                onPressed: () {},
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: kSm),
+                child: GestureDetector(
+                  onTap: () {},
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: kLightPrimary,
+                    child: Text(
+                      user?.initials ?? '?',
+                      style: const TextStyle(
+                        color: kPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Hero Section 140px ──────────────────────────────────────
+                Container(
+                  height: 140,
+                  margin: const EdgeInsets.fromLTRB(kMd, kSm, kMd, 0),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [kPrimary, Color(0xFFE8894A)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  padding: const EdgeInsets.all(kMd),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$_greeting! 👋',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          user?.name ?? 'Siswa',
-                          style: const TextStyle(
-                            color: AppTheme.slate800,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        user?.name.split(' ').first ?? 'Siswa',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Terus semangat belajar hari ini! 🚀',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // ── Search Bar 48px ─────────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(kMd, kMd, kMd, 0),
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: kSurface,
+                      border: Border.all(color: kNeutral),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: kMd),
+                          child: Icon(Icons.search_rounded, color: kTextAlt, size: 20),
+                        ),
+                        const Expanded(
+                          child: TextField(
+                            decoration: InputDecoration(
+                              hintText: 'Cari kursus...',
+                              hintStyle: TextStyle(color: kTextAlt, fontSize: 14),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // Avatar
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: AppTheme.primary,
-                    child: Text(
-                      user?.initials ?? '?',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
+                ),
+
+                // ── Section: Lanjutkan Belajar ──────────────────────────────
+                if (isLoading || inProgress.isNotEmpty) ...[
+                  _SectionTitle(
+                    title: 'Lanjutkan Belajar',
+                    onSeeAll: () {},
+                  ),
+                  SizedBox(
+                    height: 180,
+                    child: isLoading
+                        ? _ShimmerCards()
+                        : ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: kMd),
+                            itemCount: inProgress.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: kSm),
+                            itemBuilder: (_, i) => CourseCard(
+                              course: inProgress[i],
+                              onTap: () => context.push(
+                                  '/courses/${inProgress[i].id}'),
+                            ),
+                          ),
                   ),
                 ],
-              ),
 
-              const SizedBox(height: 24),
+                // ── Section: Semua Kursus (2-col grid) ─────────────────────
+                _SectionTitle(
+                  title: 'Semua Kursus',
+                  onSeeAll: () {},
+                ),
 
-              // ── Banner motivasi ───────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.primary, AppTheme.secondary],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                if (isLoading)
+                  _ShimmerGrid()
+                else if (courses.isEmpty)
+                  _EmptyState()
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: kMd),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: kSm,
+                        mainAxisSpacing: kSm,
+                        childAspectRatio: 160 / 180,
+                      ),
+                      itemCount: courses.length,
+                      itemBuilder: (_, i) => CourseCard(
+                        course: courses[i],
+                        onTap: () => context.push('/courses/${courses[i].id}'),
+                      ),
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primary.withOpacity(0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Lanjutkan Belajar! 🚀',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Kamu sudah belajar hari ini.\nTerus tingkatkan kemampuanmu!',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.85),
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppTheme.primary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        textStyle: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      onPressed: () {}, // TODO: navigasi ke kursus
-                      child: const Text('Lihat Kursus →'),
-                    ),
-                  ],
-                ),
-              ),
 
-              const SizedBox(height: 28),
+                const SizedBox(height: kLg),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-              // ── Section title ─────────────────────────────────────────────
-              const Text(
-                'Kursus Saya',
-                style: TextStyle(
-                  color: AppTheme.slate800,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+// ── Section title + see all ───────────────────────────────────────────────────
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  final VoidCallback? onSeeAll;
+  const _SectionTitle({required this.title, this.onSeeAll});
 
-              const SizedBox(height: 12),
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kMd, kLg, kMd, kSm),
+      child: Row(
+        children: [
+          Text(title,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: kTextPrimary,
+              )),
+          const Spacer(),
+          if (onSeeAll != null)
+            GestureDetector(
+              onTap: onSeeAll,
+              child: const Text('Lihat semua',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: kPrimary,
+                    fontWeight: FontWeight.w500,
+                  )),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
-              // ── Placeholder kursus ────────────────────────────────────────
-              _CourseCardPlaceholder(),
-              const SizedBox(height: 12),
-              _CourseCardPlaceholder(),
-            ],
+// ── Shimmer loaders ───────────────────────────────────────────────────────────
+class _ShimmerCards extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: kNeutral,
+      highlightColor: kLightPrimary,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: kMd),
+        itemCount: 3,
+        separatorBuilder: (_, _) => const SizedBox(width: kSm),
+        itemBuilder: (_, _) => Container(
+          width: 160,
+          height: 180,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
     );
   }
+}
 
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Selamat pagi,';
-    if (hour < 15) return 'Selamat siang,';
-    if (hour < 18) return 'Selamat sore,';
-    return 'Selamat malam,';
+class _ShimmerGrid extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: kNeutral,
+      highlightColor: kLightPrimary,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kMd),
+        child: GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: kSm,
+            mainAxisSpacing: kSm,
+            childAspectRatio: 160 / 180,
+          ),
+          itemCount: 4,
+          itemBuilder: (_, _) => Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-/// Placeholder card kursus (nanti akan diganti dengan data nyata)
-class _CourseCardPlaceholder extends StatelessWidget {
+class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppTheme.primary50,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.play_circle_outline_rounded,
-                color: AppTheme.primary,
-                size: 28,
-              ),
+    return Padding(
+      padding: const EdgeInsets.all(kXl),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: kLightPrimary,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Web Development Bootcamp',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: AppTheme.slate800,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '12 dari 24 materi selesai',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.slate500,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: 0.5,
-                    backgroundColor: AppTheme.slate100,
-                    valueColor: AlwaysStoppedAnimation(AppTheme.primary),
-                    borderRadius: BorderRadius.all(Radius.circular(4)),
-                  ),
-                ],
-              ),
+            child: const Icon(Icons.school_rounded, color: kPrimary, size: 36),
+          ),
+          const SizedBox(height: kMd),
+          const Text(
+            'Belum ada kursus',
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: kTextPrimary,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: kSm),
+          const Text(
+            'Hubungi admin untuk mendapatkan akses kursus.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: kTextAlt, height: 1.6),
+          ),
+        ],
       ),
     );
   }

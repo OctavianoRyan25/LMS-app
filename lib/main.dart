@@ -1,7 +1,4 @@
 // lib/main.dart
-//
-// Entry point aplikasi Flutter.
-// Di sini kita inisialisasi semua yang dibutuhkan sebelum app jalan.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,21 +7,20 @@ import 'core/api/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/providers/auth_provider.dart';
+import 'data/providers/course_provider.dart';
 
 void main() async {
-  // Pastikan Flutter sudah siap sebelum kita panggil kode native
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inisialisasi HTTP client
   await ApiClient().init();
 
-  // Paksa orientasi potrait saja
+  // Hanya portrait
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  // Ubah warna status bar agar terlihat bersih
+  // Status bar transparan dengan ikon gelap (coklat di atas cream)
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -43,29 +39,21 @@ class LmsApp extends StatefulWidget {
 }
 
 class _LmsAppState extends State<LmsApp> {
-  // AuthProvider dibuat di sini agar hidup selama app berjalan
-  final _authProvider = AuthProvider();
-  late final _router  = AppRouter.createRouter(_authProvider);
-
-  @override
-  void initState() {
-    super.initState();
-    // Cek apakah ada sesi login tersimpan
-    _authProvider.checkAuthStatus();
-  }
+  final _authProvider   = AuthProvider();
+  final _courseProvider = CourseProvider();
+  late final _router    = AppRouter.createRouter(_authProvider);
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      // MultiProvider: tempat mendaftarkan semua "state global"
-      // Widget di mana saja bisa akses via context.watch<AuthProvider>()
       providers: [
         ChangeNotifierProvider.value(value: _authProvider),
+        ChangeNotifierProvider.value(value: _courseProvider),
       ],
       child: MaterialApp.router(
-        title: 'LMS App',
+        title: 'EduPanel',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
+        theme: AppTheme.light,         // <-- warm palette
         routerConfig: _router,
       ),
     );

@@ -25,6 +25,9 @@ dependencies:
   # Image caching dari URL (thumbnail kursus dll)
   cached_network_image: ^3.4.1
 
+  # Google Fonts (Poppins + Inter)
+  google_fonts: ^6.2.1
+
   # Navigasi dengan named routes yang lebih mudah
   go_router: ^14.6.2
 
